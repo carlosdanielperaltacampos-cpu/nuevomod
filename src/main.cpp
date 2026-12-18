@@ -58,36 +58,28 @@ namespace {
 // PlayLayer::get() binding, which is not correctly placed in some 2.2091 builds.
 class $modify(FlyIconPlayLayer, PlayLayer) {
     void update(float dt) {
-        // Keep the active layer pointer current before the game's input callbacks run.
+        // Set this before the original update so input hooks can identify the active layer.
         g_currentPlayLayer = this;
-
-        // Run vanilla physics first, then apply the flight movement to the real player.
         PlayLayer::update(dt);
+    }
+};
 
-        if (!g_flightEnabled) {
-            return;
+// Apply the flight velocity BEFORE vanilla PlayerObject physics uses it.
+// The earlier build assigned m_yVelocity after PlayerObject::update, which was too late.
+class $modify(FlyIconPlayerObject, PlayerObject) {
+    void update(float dt) {
+        if (g_flightEnabled && g_currentPlayLayer &&
+            this == g_currentPlayLayer->m_player1 && !m_isDead && isCubeMode(this)) {
+            float verticalSpeed = g_jumpHeld ? g_flightSpeed : -g_flightSpeed * 0.55f;
+            if (m_isUpsideDown) {
+                verticalSpeed = -verticalSpeed;
+            }
+
+            m_yVelocity = verticalSpeed;
+            m_isOnGround = false;
         }
 
-        auto* player = this->m_player1;
-        if (!player || player->m_isDead || !isCubeMode(player)) {
-            g_jumpHeld = false;
-            return;
-        }
-
-        // Direct position control avoids depending on the internal order in which
-        // Geometry Dash applies gravity and vertical velocity during PlayerObject::update.
-        // Clamp dt to avoid a large movement after a frame hitch or window pause.
-        float frameDt = std::clamp(dt, 0.f, 0.05f);
-        float direction = g_jumpHeld ? 1.f : -0.55f;
-        if (player->m_isUpsideDown) {
-            direction = -direction;
-        }
-
-        auto position = player->getPosition();
-        position.y += direction * g_flightSpeed * frameDt;
-        player->setPosition(position);
-        player->m_yVelocity = 0.f;
-        player->m_isOnGround = false;
+        PlayerObject::update(dt);
     }
 };
 
