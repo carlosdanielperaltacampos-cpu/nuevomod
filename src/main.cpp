@@ -43,7 +43,7 @@ namespace {
     }
 
     std::string itemKey(std::string const& scope, std::string const& path) {
-        return "layout.v2." + scope + path;
+        return "layout.v3." + scope + path;
     }
 
     void restorePositionsRecursive(CCNode* root, CCNode* node, std::string const& scope) {
@@ -61,22 +61,8 @@ namespace {
                         if (!Mod::get()->hasSavedValue(key + ".baseY")) {
                             Mod::get()->setSavedValue<float>(key + ".baseY", item->getPositionY());
                         }
-                        auto currentX = item->getPositionX();
-                        auto currentY = item->getPositionY();
-                        auto baseX = Mod::get()->getSavedValue<float>(key + ".baseX", currentX);
-                        auto baseY = Mod::get()->getSavedValue<float>(key + ".baseY", currentY);
-
-                        // A child-index path can point to a different button if another
-                        // mod changes the menu tree. Validate the saved default position
-                        // before restoring a moved position; otherwise reset this entry.
-                        if (std::abs(baseX - currentX) > 2.f || std::abs(baseY - currentY) > 2.f) {
-                            Mod::get()->setSavedValue<float>(key + ".baseX", currentX);
-                            Mod::get()->setSavedValue<float>(key + ".baseY", currentY);
-                            Mod::get()->setSavedValue<float>(key + ".x", currentX);
-                            Mod::get()->setSavedValue<float>(key + ".y", currentY);
-                            baseX = currentX;
-                            baseY = currentY;
-                        }
+                        auto baseX = Mod::get()->getSavedValue<float>(key + ".baseX", item->getPositionX());
+                        auto baseY = Mod::get()->getSavedValue<float>(key + ".baseY", item->getPositionY());
 
                         if (Mod::get()->hasSavedValue(key + ".x") && Mod::get()->hasSavedValue(key + ".y")) {
                             auto x = Mod::get()->getSavedValue<float>(key + ".x", baseX);
@@ -364,7 +350,7 @@ class $modify(MenuStudioMenuLayer, MenuLayer) {
         if (!MenuLayer::init()) return false;
         auto win = CCDirector::get()->getWinSize();
         // Place the compact editor icon beside the central Play control.
-        addLauncher(this, "main", { win.width / 2.f + 126.f, win.height / 2.f - 4.f });
+        addLauncher(this, "main", { win.width - 38.f, win.height - 38.f });
         return true;
     }
 };
@@ -374,7 +360,7 @@ class $modify(MenuStudioPauseLayer, PauseLayer) {
         PauseLayer::customSetup();
         // Keep it small and beside the pause menu controls.
         auto win = CCDirector::get()->getWinSize();
-        addLauncher(this, "pause", { win.width / 2.f + 150.f, 42.f });
+        addLauncher(this, "pause", { win.width - 38.f, win.height - 38.f });
     }
 };
 
