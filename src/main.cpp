@@ -43,7 +43,7 @@ namespace {
     }
 
     std::string itemKey(std::string const& scope, std::string const& path) {
-        return "layout." + scope + path;
+        return "layout.v2." + scope + path;
     }
 
     void restorePositionsRecursive(CCNode* root, CCNode* node, std::string const& scope) {
@@ -61,8 +61,23 @@ namespace {
                         if (!Mod::get()->hasSavedValue(key + ".baseY")) {
                             Mod::get()->setSavedValue<float>(key + ".baseY", item->getPositionY());
                         }
-                        auto baseX = Mod::get()->getSavedValue<float>(key + ".baseX", item->getPositionX());
-                        auto baseY = Mod::get()->getSavedValue<float>(key + ".baseY", item->getPositionY());
+                        auto currentX = item->getPositionX();
+                        auto currentY = item->getPositionY();
+                        auto baseX = Mod::get()->getSavedValue<float>(key + ".baseX", currentX);
+                        auto baseY = Mod::get()->getSavedValue<float>(key + ".baseY", currentY);
+
+                        // A child-index path can point to a different button if another
+                        // mod changes the menu tree. Validate the saved default position
+                        // before restoring a moved position; otherwise reset this entry.
+                        if (std::abs(baseX - currentX) > 2.f || std::abs(baseY - currentY) > 2.f) {
+                            Mod::get()->setSavedValue<float>(key + ".baseX", currentX);
+                            Mod::get()->setSavedValue<float>(key + ".baseY", currentY);
+                            Mod::get()->setSavedValue<float>(key + ".x", currentX);
+                            Mod::get()->setSavedValue<float>(key + ".y", currentY);
+                            baseX = currentX;
+                            baseY = currentY;
+                        }
+
                         if (Mod::get()->hasSavedValue(key + ".x") && Mod::get()->hasSavedValue(key + ".y")) {
                             auto x = Mod::get()->getSavedValue<float>(key + ".x", baseX);
                             auto y = Mod::get()->getSavedValue<float>(key + ".y", baseY);
