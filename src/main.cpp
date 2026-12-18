@@ -321,8 +321,16 @@ namespace {
         menu->setPosition({ 0.f, 0.f });
         menu->setID("menustudio-launcher-menu"_spr);
 
+        // Use a native Geometry Dash icon instead of a large custom text button.
+        auto* icon = CCSprite::createWithSpriteFrameName("GJ_optionsBtn_001.png");
+        if (!icon) {
+            log::error("Menu Studio: could not load the native options button sprite");
+            return;
+        }
+        icon->setScale(0.72f);
+
         auto* item = CCMenuItemExt::createSpriteExtra(
-            makeLabelButton("EDIT UI", { 0, 160, 235, 255 }, 154.f, 48.f),
+            icon,
             [root, scope](CCMenuItemSpriteExtra*) {
                 auto* editor = MenuStudioEditor::create(root, scope);
                 if (editor) root->addChild(editor, 100000);
@@ -340,7 +348,8 @@ class $modify(MenuStudioMenuLayer, MenuLayer) {
     bool init() {
         if (!MenuLayer::init()) return false;
         auto win = CCDirector::get()->getWinSize();
-        addLauncher(this, "main", { win.width - 92.f, win.height - 40.f });
+        // Place the compact editor icon beside the central Play control.
+        addLauncher(this, "main", { win.width / 2.f + 126.f, win.height / 2.f - 4.f });
         return true;
     }
 };
@@ -348,7 +357,9 @@ class $modify(MenuStudioMenuLayer, MenuLayer) {
 class $modify(MenuStudioPauseLayer, PauseLayer) {
     void customSetup() {
         PauseLayer::customSetup();
-        addLauncher(this, "pause", { 92.f, 42.f });
+        // Keep it small and beside the pause menu controls.
+        auto win = CCDirector::get()->getWinSize();
+        addLauncher(this, "pause", { win.width / 2.f + 150.f, 42.f });
     }
 };
 
