@@ -82,7 +82,7 @@ class $modify(FlyIconPlayerObject, PlayerObject) {
         m_yVelocity = verticalSpeed;
         m_isOnGround = false;
     }
-}
+};
 
 class $modify(FlyIconGameLayer, GJBaseGameLayer) {
     void handleButton(bool down, int button, bool isPlayer1) {
