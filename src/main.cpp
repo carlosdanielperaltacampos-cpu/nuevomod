@@ -79,10 +79,10 @@ namespace {
                         LayoutItem entry;
                         entry.node = item;
                         entry.key = key;
-                        entry.original = {
+                        entry.original = CCPoint(
                             Mod::get()->getSavedValue<float>(key + ".baseX", item->getPositionX()),
                             Mod::get()->getSavedValue<float>(key + ".baseY", item->getPositionY())
-                        };
+                        );
                         output.push_back(std::move(entry));
                     }
                 }
@@ -244,10 +244,10 @@ namespace {
                 if (worldBounds(it->node).containsPoint(world)) {
                     m_dragged = &*it;
                     auto parentPoint = it->node->getParent()->convertToNodeSpace(world);
-                    m_dragOffset = {
+                    m_dragOffset = CCPoint(
                         it->node->getPositionX() - parentPoint.x,
                         it->node->getPositionY() - parentPoint.y
-                    };
+                    );
                     setStatus("DRAGGING BUTTON  //  RELEASE TO PLACE");
                     break;
                 }
