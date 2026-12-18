@@ -145,7 +145,14 @@ namespace {
         CCPoint m_dragOffset = CCPoint{ 0.f, 0.f };
         CCRect m_doneRect = CCRectZero;
         CCRect m_resetRect = CCRectZero;
+        CCRect m_copyRect = CCRectZero;
+        CCRect m_prevRect = CCRectZero;
+        CCRect m_nextRect = CCRectZero;
+        CCRect m_loadRect = CCRectZero;
         CCLabelBMFont* m_status = nullptr;
+        CCLabelBMFont* m_snapshotStatus = nullptr;
+        int m_snapshotCount = 0;
+        int m_selectedSnapshot = 0;
 
         void persistData() {
             auto result = Mod::get()->saveData();
@@ -161,8 +168,51 @@ namespace {
             Mod::get()->setSavedValue<float>(item.key + ".y", item.node->getPositionY());
         }
 
+        void saveSnapshot() {
+            ++m_snapshotCount;
+            auto prefix = "snapshots." + m_scope + "." + std::to_string(m_snapshotCount) + ".";
+            for (auto const& item : m_items) {
+                if (!item.node) continue;
+                Mod::get()->setSavedValue<float>(prefix + item.key + ".x", item.node->getPositionX());
+                Mod::get()->setSavedValue<float>(prefix + item.key + ".y", item.node->getPositionY());
+            }
+            Mod::get()->setSavedValue<int>("snapshots." + m_scope + ".count", m_snapshotCount);
+            m_selectedSnapshot = m_snapshotCount;
+            persistData();
+            updateSnapshotStatus();
+        }
+
+        void updateSnapshotStatus() {
+            if (!m_snapshotStatus) return;
+            auto label = "SAVED LAYOUTS: " + std::to_string(m_snapshotCount) + "  //  SELECTED: " +
+                (m_selectedSnapshot > 0 ? std::to_string(m_selectedSnapshot) : std::string("NONE"));
+            m_snapshotStatus->setString(label.c_str());
+        }
+
+        void loadSnapshot() {
+            if (m_selectedSnapshot < 1 || m_selectedSnapshot > m_snapshotCount) {
+                setStatus("NO SAVED LAYOUT SELECTED");
+                return;
+            }
+            auto prefix = "snapshots." + m_scope + "." + std::to_string(m_selectedSnapshot) + ".";
+            for (auto& item : m_items) {
+                if (!item.node) continue;
+                auto xKey = prefix + item.key + ".x";
+                auto yKey = prefix + item.key + ".y";
+                if (Mod::get()->hasSavedValue(xKey) && Mod::get()->hasSavedValue(yKey)) {
+                    auto x = Mod::get()->getSavedValue<float>(xKey, item.node->getPositionX());
+                    auto y = Mod::get()->getSavedValue<float>(yKey, item.node->getPositionY());
+                    item.node->setPosition({ x, y });
+                    saveItem(item);
+                }
+            }
+            persistData();
+            setStatus("SAVED LAYOUT LOADED");
+        }
+
         void saveAll() {
             for (auto const& item : m_items) saveItem(item);
+            saveSnapshot();
             persistData();
         }
 
@@ -231,12 +281,43 @@ namespace {
 
             m_doneRect = CCRect(win.width - 132.f, win.height - 54.f, 112.f, 42.f);
             m_resetRect = CCRect(win.width - 258.f, win.height - 54.f, 112.f, 42.f);
+            m_copyRect = CCRect(22.f, 20.f, 92.f, 36.f);
+            m_prevRect = CCRect(122.f, 20.f, 42.f, 36.f);
+            m_nextRect = CCRect(170.f, 20.f, 42.f, 36.f);
+            m_loadRect = CCRect(218.f, 20.f, 92.f, 36.f);
+            m_snapshotCount = Mod::get()->getSavedValue<int>("snapshots." + m_scope + ".count", 0);
+            m_selectedSnapshot = m_snapshotCount;
 
             auto* reset = makeLabelButton("RESET", { 105, 68, 30, 255 }, 112.f, 42.f);
             if (reset) {
                 reset->setPosition(m_resetRect.origin);
                 this->addChild(reset, 11);
             }
+
+            auto* section = CCLabelBMFont::create("SAVED LAYOUTS  //  SELECT A COPY AND LOAD IT", "chatFont.fnt");
+            if (section) {
+                section->setScale(0.48f);
+                section->setAnchorPoint({ 0.f, 0.5f });
+                section->setPosition({ 22.f, 72.f });
+                this->addChild(section, 11);
+            }
+            m_snapshotStatus = CCLabelBMFont::create("", "chatFont.fnt");
+            if (m_snapshotStatus) {
+                m_snapshotStatus->setScale(0.48f);
+                m_snapshotStatus->setAnchorPoint({ 0.f, 0.5f });
+                m_snapshotStatus->setPosition({ 22.f, 56.f });
+                this->addChild(m_snapshotStatus, 11);
+            }
+            updateSnapshotStatus();
+
+            auto* copy = makeLabelButton("SAVE COPY", { 32, 91, 145, 255 }, 92.f, 36.f);
+            if (copy) { copy->setPosition(m_copyRect.origin); this->addChild(copy, 11); }
+            auto* prev = makeLabelButton("<", { 55, 65, 92, 255 }, 42.f, 36.f);
+            if (prev) { prev->setPosition(m_prevRect.origin); this->addChild(prev, 11); }
+            auto* next = makeLabelButton(">", { 55, 65, 92, 255 }, 42.f, 36.f);
+            if (next) { next->setPosition(m_nextRect.origin); this->addChild(next, 11); }
+            auto* load = makeLabelButton("LOAD", { 20, 135, 82, 255 }, 92.f, 36.f);
+            if (load) { load->setPosition(m_loadRect.origin); this->addChild(load, 11); }
 
             auto* done = makeLabelButton("SAVE & EXIT", { 20, 135, 82, 255 }, 112.f, 42.f);
             if (done) {
@@ -265,6 +346,26 @@ namespace {
             }
             if (m_resetRect.containsPoint(local)) {
                 resetAll();
+                return true;
+            }
+            if (m_copyRect.containsPoint(local)) {
+                for (auto const& item : m_items) saveItem(item);
+                saveSnapshot();
+                setStatus("NEW LAYOUT COPY SAVED");
+                return true;
+            }
+            if (m_prevRect.containsPoint(local)) {
+                if (m_snapshotCount > 0) m_selectedSnapshot = std::max(1, m_selectedSnapshot - 1);
+                updateSnapshotStatus();
+                return true;
+            }
+            if (m_nextRect.containsPoint(local)) {
+                if (m_snapshotCount > 0) m_selectedSnapshot = std::min(m_snapshotCount, m_selectedSnapshot + 1);
+                updateSnapshotStatus();
+                return true;
+            }
+            if (m_loadRect.containsPoint(local)) {
+                loadSnapshot();
                 return true;
             }
 
