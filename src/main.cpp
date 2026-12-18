@@ -58,29 +58,36 @@ namespace {
 // PlayLayer::get() binding, which is not correctly placed in some 2.2091 builds.
 class $modify(FlyIconPlayLayer, PlayLayer) {
     void update(float dt) {
+        // Keep the active layer pointer current before the game's input callbacks run.
         g_currentPlayLayer = this;
+
+        // Run vanilla physics first, then apply the flight movement to the real player.
         PlayLayer::update(dt);
-    }
-};
 
-class $modify(FlyIconPlayerObject, PlayerObject) {
-    void update(float dt) {
-        PlayerObject::update(dt);
-
-        if (!g_flightEnabled || !g_currentPlayLayer ||
-            this != g_currentPlayLayer->m_player1 || m_isDead ||
-            !isCubeMode(this)) {
+        if (!g_flightEnabled) {
             return;
         }
 
-        // A held jump input lifts the cube; releasing it makes the cube descend.
-        // The value is applied after vanilla physics, so the regular cube jump is
-        // replaced by controlled vertical movement while FlyIcon is active.
-        float verticalSpeed = g_jumpHeld ? g_flightSpeed : -g_flightSpeed * 0.55f;
-        if (m_isUpsideDown) verticalSpeed = -verticalSpeed;
+        auto* player = this->m_player1;
+        if (!player || player->m_isDead || !isCubeMode(player)) {
+            g_jumpHeld = false;
+            return;
+        }
 
-        m_yVelocity = verticalSpeed;
-        m_isOnGround = false;
+        // Direct position control avoids depending on the internal order in which
+        // Geometry Dash applies gravity and vertical velocity during PlayerObject::update.
+        // Clamp dt to avoid a large movement after a frame hitch or window pause.
+        float frameDt = std::clamp(dt, 0.f, 0.05f);
+        float direction = g_jumpHeld ? 1.f : -0.55f;
+        if (player->m_isUpsideDown) {
+            direction = -direction;
+        }
+
+        auto position = player->getPosition();
+        position.y += direction * g_flightSpeed * frameDt;
+        player->setPosition(position);
+        player->m_yVelocity = 0.f;
+        player->m_isOnGround = false;
     }
 };
 
