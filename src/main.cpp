@@ -61,7 +61,7 @@ class $modify(FlyIconPlayLayer, PlayLayer) {
         g_currentPlayLayer = this;
         PlayLayer::update(dt);
     }
-}
+};
 
 class $modify(FlyIconPlayerObject, PlayerObject) {
     void update(float dt) {
@@ -86,7 +86,7 @@ class $modify(FlyIconPlayerObject, PlayerObject) {
 
 class $modify(FlyIconGameLayer, GJBaseGameLayer) {
     void handleButton(bool down, int button, bool isPlayer1) {
-        if (g_flightEnabled && this == g_currentPlayLayer &&
+        if (g_flightEnabled && this == static_cast<GJBaseGameLayer*>(g_currentPlayLayer) &&
             isPlayer1 && button == 1 && isCubeMode(m_player1)) {
             g_jumpHeld = down;
             return;
@@ -94,7 +94,7 @@ class $modify(FlyIconGameLayer, GJBaseGameLayer) {
 
         GJBaseGameLayer::handleButton(down, button, isPlayer1);
     }
-}
+};
 
 class $modify(FlyIconPauseLayer, PauseLayer) {
     void customSetup() {
