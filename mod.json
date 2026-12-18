@@ -3,9 +3,9 @@
   "gd": {
     "win": "2.2091"
   },
-  "version": "1.0.1",
-  "id": "daniel.flyicon",
-  "name": "FlyIcon",
+  "version": "1.0.0",
+  "id": "daniel.menustudio",
+  "name": "Menu Studio",
   "developer": "Daniel",
-  "description": "Adds a cube flight mode with an in-level control panel in the pause menu. Hold jump to rise and release to descend."
+  "description": "Drag and reposition visible menu buttons on the main menu and pause screen. Layouts are saved locally."
 }
