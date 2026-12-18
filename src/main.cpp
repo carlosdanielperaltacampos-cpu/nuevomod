@@ -43,7 +43,7 @@ namespace {
     }
 
     std::string itemKey(std::string const& scope, std::string const& path) {
-        return "layout.v3." + scope + path;
+        return "layout.v4." + scope + path;
     }
 
     void restorePositionsRecursive(CCNode* root, CCNode* node, std::string const& scope) {
@@ -64,7 +64,12 @@ namespace {
                         auto baseX = Mod::get()->getSavedValue<float>(key + ".baseX", item->getPositionX());
                         auto baseY = Mod::get()->getSavedValue<float>(key + ".baseY", item->getPositionY());
 
-                        if (Mod::get()->hasSavedValue(key + ".x") && Mod::get()->hasSavedValue(key + ".y")) {
+                        // A child-index path can point to a different button if another
+                        // menu element is inserted. Only restore when this button's original
+                        // position still matches the one recorded for this key.
+                        auto sameBase = std::abs(item->getPositionX() - baseX) < 3.f &&
+                                        std::abs(item->getPositionY() - baseY) < 3.f;
+                        if (sameBase && Mod::get()->hasSavedValue(key + ".x") && Mod::get()->hasSavedValue(key + ".y")) {
                             auto x = Mod::get()->getSavedValue<float>(key + ".x", baseX);
                             auto y = Mod::get()->getSavedValue<float>(key + ".y", baseY);
 
@@ -429,7 +434,7 @@ namespace {
             log::error("Menu Studio: could not load the native options button sprite");
             return;
         }
-        icon->setScale(0.72f);
+        icon->setScale(0.42f);
 
         auto* item = CCMenuItemExt::createSpriteExtra(
             icon,
