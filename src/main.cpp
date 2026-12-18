@@ -146,6 +146,14 @@ namespace {
         CCRect m_resetRect = CCRectZero;
         CCLabelBMFont* m_status = nullptr;
 
+        void persistData() {
+            auto result = Mod::get()->saveData();
+            if (!result) {
+                log::error("Menu Studio: failed to write layout data: {}", result.unwrapErr());
+                setStatus("SAVE FAILED  //  CHECK GEODE LOG");
+            }
+        }
+
         void saveItem(LayoutItem const& item) {
             if (!item.node) return;
             Mod::get()->setSavedValue<float>(item.key + ".x", item.node->getPositionX());
@@ -154,6 +162,7 @@ namespace {
 
         void saveAll() {
             for (auto const& item : m_items) saveItem(item);
+            persistData();
         }
 
         void resetAll() {
@@ -162,6 +171,7 @@ namespace {
                 item.node->setPosition(item.original);
                 saveItem(item);
             }
+            persistData();
             if (m_status) m_status->setString("DEFAULT POSITIONS RESTORED");
         }
 
@@ -286,16 +296,18 @@ namespace {
         void ccTouchEnded(CCTouch*, CCEvent*) override {
             if (m_dragged) {
                 saveItem(*m_dragged);
+                persistData();
                 m_dragged = nullptr;
-                setStatus("POSITION SAVED  //  SELECT SAVE & EXIT WHEN DONE");
+                setStatus("POSITION SAVED TO DISK");
             }
         }
 
         void ccTouchCancelled(CCTouch*, CCEvent*) override {
             if (m_dragged) {
                 saveItem(*m_dragged);
+                persistData();
                 m_dragged = nullptr;
-                setStatus("POSITION SAVED");
+                setStatus("POSITION SAVED TO DISK");
             }
         }
     };
