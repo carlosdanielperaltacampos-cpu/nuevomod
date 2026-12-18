@@ -53,13 +53,32 @@ namespace {
                     auto path = pathForNode(root, item);
                     if (!path.empty()) {
                         auto key = itemKey(scope, path);
+                        // Store the original position exactly once. Never let a previously
+                        // restored/moved position become the new default on the next menu load.
+                        if (!Mod::get()->hasSavedValue(key + ".baseX")) {
+                            Mod::get()->setSavedValue<float>(key + ".baseX", item->getPositionX());
+                        }
+                        if (!Mod::get()->hasSavedValue(key + ".baseY")) {
+                            Mod::get()->setSavedValue<float>(key + ".baseY", item->getPositionY());
+                        }
                         auto baseX = Mod::get()->getSavedValue<float>(key + ".baseX", item->getPositionX());
                         auto baseY = Mod::get()->getSavedValue<float>(key + ".baseY", item->getPositionY());
                         if (Mod::get()->hasSavedValue(key + ".x") && Mod::get()->hasSavedValue(key + ".y")) {
-                            item->setPosition({
-                                Mod::get()->getSavedValue<float>(key + ".x", baseX),
-                                Mod::get()->getSavedValue<float>(key + ".y", baseY)
-                            });
+                            auto x = Mod::get()->getSavedValue<float>(key + ".x", baseX);
+                            auto y = Mod::get()->getSavedValue<float>(key + ".y", baseY);
+
+                            // Ignore corrupt/off-screen coordinates instead of breaking the menu.
+                            auto* parent = item->getParent();
+                            if (parent) {
+                                auto win = CCDirector::get()->getWinSize();
+                                auto low = parent->convertToNodeSpace({ 12.f, 12.f });
+                                auto high = parent->convertToNodeSpace({ win.width - 12.f, win.height - 12.f });
+                                auto halfW = item->getContentSize().width * item->getAnchorPoint().x;
+                                auto halfH = item->getContentSize().height * item->getAnchorPoint().y;
+                                x = std::clamp(x, std::min(low.x, high.x) + halfW, std::max(low.x, high.x) - halfW);
+                                y = std::clamp(y, std::min(low.y, high.y) + halfH, std::max(low.y, high.y) - halfH);
+                            }
+                            item->setPosition({ x, y });
                         }
                     }
                 }
@@ -110,7 +129,7 @@ namespace {
         if (!background) return nullptr;
         auto* label = CCLabelBMFont::create(caption, "bigFont.fnt");
         if (label) {
-            label->setScale(0.42f);
+            label->setScale(0.58f);
             label->setPosition({ width / 2.f, height / 2.f });
             background->addChild(label);
         }
@@ -291,7 +310,7 @@ namespace {
         menu->setID("menustudio-launcher-menu"_spr);
 
         auto* item = CCMenuItemExt::createSpriteExtra(
-            makeLabelButton("EDIT UI", { 19, 103, 170, 255 }, 92.f, 30.f),
+            makeLabelButton("EDIT UI", { 0, 160, 235, 255 }, 154.f, 48.f),
             [root, scope](CCMenuItemSpriteExtra*) {
                 auto* editor = MenuStudioEditor::create(root, scope);
                 if (editor) root->addChild(editor, 100000);
@@ -309,7 +328,7 @@ class $modify(MenuStudioMenuLayer, MenuLayer) {
     bool init() {
         if (!MenuLayer::init()) return false;
         auto win = CCDirector::get()->getWinSize();
-        addLauncher(this, "main", { win.width - 66.f, win.height - 42.f });
+        addLauncher(this, "main", { win.width - 92.f, win.height - 40.f });
         return true;
     }
 };
@@ -317,7 +336,7 @@ class $modify(MenuStudioMenuLayer, MenuLayer) {
 class $modify(MenuStudioPauseLayer, PauseLayer) {
     void customSetup() {
         PauseLayer::customSetup();
-        addLauncher(this, "pause", { 72.f, 42.f });
+        addLauncher(this, "pause", { 92.f, 42.f });
     }
 };
 
